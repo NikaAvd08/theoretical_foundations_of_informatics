@@ -187,23 +187,47 @@ def find_worth(orders, for_report = 0):
   return "".join(report_lines)
 
 
-def category_stat(orders, for_report = 0): #for_report = 0 для вывода в консоль, 1 возвращает список категорий для отчета, 2 строки для отчета о категориях
+def category_stat(orders, for_report = 0):
   """выводит статистику по категориям, возвращает строки статистики для отчета или список категорий"""
   report_lines = []
   report_category = []
 
-  if not for_report: print('Статистика по категориям.')
-  for category_name, group in groupby(sorted(orders, key=lambda x: x["category"]), key=lambda x: x["category"]):
+  if not for_report: 
+    print('Статистика по категориям.')
+  
+  categories_data = {}
+  for order in orders:
+    cat = order["category"]
+    if cat not in categories_data:
+      categories_data[cat] = {
+        "count": 0,
+        "quantity": 0,
+        "worth": 0,
+        "finished_worth": 0
+      }
+    
+    categories_data[cat]["count"] += 1
+    categories_data[cat]["quantity"] += order["quantity"]
+    categories_data[cat]["worth"] += order["worth"]
+    if order['status'] == 'выполнен':
+      categories_data[cat]["finished_worth"] += order["worth"]
 
-    order_category = list(group)
-    count_orders = len(order_category)
-    amount_order = sum(order["quantity"] for order in order_category)
-    allover_worth = sum(order["worth"] for order in order_category)
-    finished_worth = sum(order["worth"] for order in order_category if order['status'] =='выполнен')
-
-    if for_report==0: print(f'{category_name}: кол-во {count_orders}, кол-во единиц товара {amount_order}, общая стоимость {allover_worth}, стоимость выполненных {finished_worth}, средняя стоимость одного заказа {(allover_worth/count_orders):.2f}')
+  for category_name in sorted(categories_data.keys()):
+    data = categories_data[category_name]
+    count_orders = data["count"]
+    amount_order = data["quantity"]
+    allover_worth = data["worth"]
+    finished_worth = data["finished_worth"]
+    
+    avg_worth = allover_worth / count_orders if count_orders > 0 else 0
+    line = f'{category_name}: кол-во {count_orders}, кол-во единиц товара {amount_order}, общая стоимость {allover_worth}, стоимость выполненных {finished_worth}, средняя стоимость одного заказа {avg_worth:.2f}'
+    
+    if for_report == 0: 
+      print(line)
+      
     report_category.append(category_name + '\n')
-    report_lines.append(f'{category_name}: кол-во {count_orders}, кол-во единиц товара {amount_order}, общая стоимость {allover_worth}, стоимость выполненных {finished_worth}, средняя стоимость одного заказа {(allover_worth/count_orders):.2f}' + '\n')
+    report_lines.append(line + '\n')
+    
   print()
   if for_report == 1: return "".join(report_lines)
   if for_report == 2: return "".join(report_category)

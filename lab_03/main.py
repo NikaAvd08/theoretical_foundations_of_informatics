@@ -41,7 +41,7 @@ def find_request(hash_table, req_id):
         return f"Заявка найдена: {req}"
     return "Заявка не найдена."
 
-def load_and_parse_requests():
+def load_and_parse_requests(hash_table):
     regular_q = Queue()
     urgent_q = Queue()
     errors = LinkedList()
@@ -101,10 +101,11 @@ def load_and_parse_requests():
                 urgent_q.enqueue(request)
             else:
                 regular_q.enqueue(request)
+            hash_table.put(request.get('номер'), request)
                 
-    return regular_q, urgent_q, errors, valid_count
+    return regular_q, urgent_q, errors, valid_count, hash_table
 
-def process_request(regular_q, urgent_q, history_list, hash_table, stack_undo, state_container):
+def process_request(regular_q, urgent_q, history_list, stack_undo, state_container):
     if not urgent_q.is_empty():
         req = urgent_q.dequeue()
     elif not regular_q.is_empty():
@@ -116,7 +117,6 @@ def process_request(regular_q, urgent_q, history_list, hash_table, stack_undo, s
     req.put('номер_обслуживания', state_container.get('counter'))
     
     history_list.append(req)
-    hash_table.put(req.get('номер'), req)
     stack_undo.push(req.get('номер'))
     return req
 
@@ -277,7 +277,7 @@ def run_automated_tests():
     req_urg.put('приоритет', 'срочная')
     urg_q.enqueue(req_urg)
     
-    served = process_request(reg_q, urg_q, hist_ll, HashTable(), st_undo, container)
+    served = process_request(reg_q, urg_q, hist_ll, st_undo, container)
     assert served.get('номер') == 7777, "Тест 2 провален (порядок приоритетов)"
 
 
@@ -339,8 +339,8 @@ def main():
 
     run_automated_tests()
 
-    regular_q, urgent_q, errors, valid_count = load_and_parse_requests()
     hash_table = HashTable()
+    regular_q, urgent_q, errors, valid_count, hash_table = load_and_parse_requests(hash_table)
     stack_undo = Stack()
     history_list = LinkedList()
     
@@ -378,7 +378,7 @@ def main():
             print(recursive_walk(regular_q.head))
             
         elif n == 2:
-            req = process_request(regular_q, urgent_q, history_list, hash_table, stack_undo, state_container)
+            req = process_request(regular_q, urgent_q, history_list, stack_undo, state_container)
             if req:
                 print(f"Заявка {req.get('номер')} успешно обслужена.")
             else:
